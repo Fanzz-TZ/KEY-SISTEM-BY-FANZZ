@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fanzz</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #000;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .container {
+            background: rgba(30, 30, 30, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 40px 30px;
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.8s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h2 {
+            font-size: 28px;
+            font-weight: 700;
+            margin: 0 0 30px 0;
+            background: linear-gradient(180deg, #fff, #aaa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .key-display {
+            background: rgba(50, 50, 50, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 16px;
+            padding: 28px;
+            margin: 20px 0;
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: 1.2px;
+            word-break: break-all;
+            min-height: 90px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.4s ease;
+        }
+
+        .key-display.loaded {
+            background: rgba(0, 122, 255, 0.15);
+            border-color: #007AFF;
+        }
+
+        .copy-btn {
+            margin: 25px 0;
+            padding: 18px;
+            background: #007AFF;
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 19px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.2s ease;
+            box-shadow: 0 8px 20px rgba(0, 122, 255, 0.3);
+        }
+
+        .copy-btn:active { transform: scale(0.96); }
+        .copy-btn:disabled { background: #333; box-shadow: none; cursor: not-allowed; }
+        .copy-btn.copied { background: #30D158; box-shadow: 0 8px 20px rgba(48, 209, 88, 0.4); }
+
+        .message {
+            margin: 20px 0;
+            font-size: 16px;
+            min-height: 24px;
+            font-weight: 500;
+            opacity: 0.9;
+        }
+
+        .admin-link {
+            margin: 35px 0 20px 0;
+        }
+
+        .admin-link a {
+            color: #007AFF;
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .footer {
+            margin-top: 30px;
+            font-size: 14px;
+            opacity: 0.6;
+            line-height: 1.5;
+        }
+
+        /* Notifikasi Custom di Atas Layar */
+       #topNotification {
+    position: fixed;
+    top: -100px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(30, 30, 30, 0.85); /* Lebih gelap & glass */
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: white;
+    padding: 18px 36px;
+    border-radius: 20px;
+    font-size: 18px;
+    font-weight: 600;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+    z-index: 1000;
+    transition: top 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Bounce halus */
+    max-width: 85%;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px; /* Untuk icon kalau mau tambah */
+}
+
+#topNotification.show {
+    top: 40px; /* Sedikit lebih bawah biar tidak terlalu atas */
+}
+
+/* Tambah icon optional (bisa copy dari Font Awesome atau emoji) */
+#topNotification::before {
+    content: "🔔"; /* atau "✓" / "📢" */
+    font-size: 24px;
+}
+    </style>
+</head>
+<body>
+    <!-- Notifikasi Pesan Custom dari Admin -->
+    <div id="topNotification"></div>
+
+    <div class="container">
+        <h2>DAPATKAN KEY FREE</h2>
+
+        <div class="key-display" id="availableKey">Memuat key...</div>
+
+        <button class="copy-btn" id="copyBtn" disabled>Ambil & Salin Key</button>
+
+        <div class="message" id="message"></div>
+
+       <div class="back-link">
+    <a href="https://fanzz-tz.github.io/LOGIN-FANZZ/" style="color: #30D158;">MASUK SEBAGAI LOGIN</a>
+</div>
+
+        <div class="footer">
+            © 2026 Activation Key System<br>
+            Key akan otomatis expired By Fanzz.
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // GANTI DENGAN CONFIG FIREBASE ANDA SENDIRI
+        const firebaseConfig = {
+            apiKey: "AIzaSyC0PmEdkLLOiK51v1EqakuVQFc95AL5LMk",
+  authDomain: "fanzz-tzz.firebaseapp.com",
+  databaseURL: "https://fanzz-tzz-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "fanzz-tzz",
+  storageBucket: "fanzz-tzz.firebasestorage.app",
+  messagingSenderId: "623714665294",
+  appId: "1:623714665294:web:b572cf88dcb495932f141f",
+  measurementId: "G-Q2Z2DW78V8"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const keyDocRef = doc(db, "activation", "currentKey");
+
+        const availableKeyDiv = document.getElementById('availableKey');
+        const copyBtn = document.getElementById('copyBtn');
+        const message = document.getElementById('message');
+        const topNotification = document.getElementById('topNotification');
+
+        let lastNotifyTime = 0;
+        let lastMessageTime = 0;
+
+        function showTopNotification(text) {
+            topNotification.textContent = text;
+            topNotification.classList.add('show');
+            document.body.style.animation = 'vibrate 0.5s';
+            setTimeout(() => topNotification.classList.remove('show'), 6000);
+        }
+
+        onSnapshot(keyDocRef, (docSnap) => {
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+
+                if (data.key) {
+                    availableKeyDiv.textContent = data.key;
+                    availableKeyDiv.classList.add('loaded');
+                    copyBtn.disabled = false;
+
+                    // Notifikasi biasa (dari kirim key atau tombol notifikasi)
+                    if (data.notify && (!data.notifiedAt || data.notifiedAt.toMillis() > lastNotifyTime)) {
+                        message.innerHTML = '<strong style="color:#FFD60A">✓ Key baru tersedia!</strong>';
+                        document.body.style.animation = 'vibrate 0.5s';
+                        setTimeout(() => message.innerHTML = '', 5000);
+                        lastNotifyTime = Date.now();
+                    }
+
+                    // Pesan custom dari admin
+                    if (data.customMessage && data.messageAt && data.messageAt.toMillis() > lastMessageTime) {
+                        showTopNotification(data.customMessage);
+                        lastMessageTime = Date.now();
+                    }
+                }
+            } else {
+                availableKeyDiv.textContent = 'Key telah expired';
+                availableKeyDiv.classList.remove('loaded');
+                copyBtn.disabled = true;
+                message.innerHTML = '<strong style="color:#FF3B30">Key telah expired oleh admin.</strong>';
+            }
+        }, (error) => {
+            availableKeyDiv.textContent = 'Error koneksi';
+            message.innerHTML = '<strong style="color:#FF3B30">Gagal memuat key</strong>';
+            console.error(error);
+        });
+
+        copyBtn.addEventListener('click', () => {
+            const keyText = availableKeyDiv.textContent;
+            if (!keyText || keyText.includes('expired') || keyText.includes('Error')) return;
+
+            navigator.clipboard.writeText(keyText).then(() => {
+                const original = copyBtn.textContent;
+                copyBtn.textContent = 'Disalin!';
+                copyBtn.classList.add('copied');
+                setTimeout(() => {
+                    copyBtn.textContent = original;
+                    copyBtn.classList.remove('copied');
+                }, 2000);
+            });
+        });
+    </script>
+</body>
+</html>
